@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+.env
+.codex/
+.agents/
+.streamlit/
+qa_testing_agent.db
+reports/*.pdf
+screenshots/*.png
