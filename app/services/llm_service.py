@@ -54,12 +54,15 @@ class LLMService:
             ]
         )
 
-        response = await self.model.ainvoke(
-            prompt.format_messages(
-                site_map=site_map.model_dump_json(indent=2),
-                seed_cases=json.dumps([case.model_dump() for case in seed_cases], indent=2),
+        try:
+            response = await self.model.ainvoke(
+                prompt.format_messages(
+                    site_map=site_map.model_dump_json(indent=2),
+                    seed_cases=json.dumps([case.model_dump() for case in seed_cases], indent=2),
+                )
             )
-        )
+        except Exception:
+            return seed_cases
         try:
             payload = json.loads(response.content)
             cases = [TestCase(**item) for item in payload.get("test_cases", [])]
@@ -86,12 +89,15 @@ class LLMService:
                 ),
             ]
         )
-        response = await self.model.ainvoke(
-            prompt.format_messages(
-                finding=finding.model_dump_json(indent=2),
-                fallback=json.dumps(fallback.model_dump(), indent=2),
+        try:
+            response = await self.model.ainvoke(
+                prompt.format_messages(
+                    finding=finding.model_dump_json(indent=2),
+                    fallback=json.dumps(fallback.model_dump(), indent=2),
+                )
             )
-        )
+        except Exception:
+            return fallback
         try:
             payload: dict[str, Any] = json.loads(response.content)
             return fallback.model_copy(
@@ -106,3 +112,65 @@ class LLMService:
             )
         except (json.JSONDecodeError, TypeError, ValueError):
             return fallback
+
+    async def resolve_element(
+        self,
+        purpose: str,
+        page_url: str,
+        page_title: str,
+        candidates: list[dict[str, Any]],
+    ) -> dict[str, Any] | None:
+        if not self.enabled or self.model is None or not candidates:
+            return None
+
+        prompt = ChatPromptTemplate.from_messages(
+            [
+                (
+                    "system",
+                    (
+                        "You select the best UI element candidate for a QA automation agent. "
+                        "Return JSON only with keys: uid, confidence, reason. "
+                        "If no safe match exists, return {\"uid\": null, \"confidence\": 0, \"reason\": \"...\"}."
+                    ),
+                ),
+                (
+                    "user",
+                    (
+                        "Choose the best candidate for this purpose: {purpose}\n"
+                        "Page title: {page_title}\n"
+                        "Page URL: {page_url}\n\n"
+                        "Rules:\n"
+                        "- Prefer visible interactive elements.\n"
+                        "- Never choose checkout, payment, confirm order, or registration actions.\n"
+                        "- For add_to_cart, order-now style product CTAs are acceptable if they clearly add an item before checkout.\n"
+                        "- For search_input, prefer real text/search inputs. Search icons or buttons are only for search_trigger.\n"
+                        "- For form_submit, prefer a safe submit action for a non-payment form.\n\n"
+                        "Candidates:\n{candidates}"
+                    ),
+                ),
+            ]
+        )
+
+        try:
+            response = await self.model.ainvoke(
+                prompt.format_messages(
+                    purpose=purpose,
+                    page_title=page_title,
+                    page_url=page_url,
+                    candidates=json.dumps(candidates, indent=2),
+                )
+            )
+        except Exception:
+            return None
+        try:
+            payload = json.loads(response.content)
+            uid = payload.get("uid")
+            if not uid:
+                return None
+            return {
+                "uid": str(uid),
+                "confidence": payload.get("confidence", 0),
+                "reason": payload.get("reason", ""),
+            }
+        except (json.JSONDecodeError, TypeError, ValueError):
+            return None

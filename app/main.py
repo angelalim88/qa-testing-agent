@@ -29,8 +29,8 @@ app.add_middleware(
 )
 
 database = SQLiteService()
-playwright_service = PlaywrightService()
 llm_service = LLMService()
+playwright_service = PlaywrightService(llm_service)
 discovery_agent = DiscoveryAgent(playwright_service)
 test_case_agent = TestCaseAgent(llm_service)
 report_agent = ReportAgent()

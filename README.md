@@ -9,7 +9,7 @@ Portfolio project for AI-assisted website QA analysis with:
 - `SQLite` analysis history
 - `ReportLab` PDF reporting
 
-![QA Testing Agent](QA%20Testing%20Agent.png)
+![QA Testing Agent](QA%20Testing%20Agent_update.png)
 
 ## What It Does
 
@@ -22,6 +22,12 @@ Given a website URL, the system:
 5. Produces findings and bug reports
 6. Stores the run in SQLite
 7. Exports a PDF QA report
+
+Execution uses a hybrid strategy:
+
+- rule-based Playwright locators first
+- LLM-assisted selector resolution as a fallback when buttons or inputs are not matched by the default heuristics
+- route and component discovery up front so commerce flows can be mapped before execution
 
 ## Safety Policy
 
@@ -110,6 +116,7 @@ cp .env.example .env
 ```
 
 If `OPENROUTER_API_KEY` is not set, the app still works using deterministic fallback logic for test-case and bug-report generation.
+In that mode, LLM-assisted selector fallback is also disabled, so element matching relies on the built-in Playwright heuristics only.
 
 ## Run
 

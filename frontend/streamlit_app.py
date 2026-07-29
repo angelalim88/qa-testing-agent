@@ -44,6 +44,10 @@ def render_metrics(summary: dict) -> None:
     cols[3].metric("Medium / Low", f'{summary["medium"]} / {summary["low"]}')
 
 
+def render_table(df: pd.DataFrame) -> None:
+    st.table(df.reset_index(drop=True))
+
+
 def render_analysis(analysis: dict) -> None:
     st.subheader("Site Overview")
     st.write(f"**Website:** {analysis['website_url']}")
@@ -64,7 +68,7 @@ def render_analysis(analysis: dict) -> None:
         ]
     )
     if not pages_df.empty:
-        st.dataframe(pages_df, use_container_width=True)
+        render_table(pages_df)
     else:
         st.info("No pages were discovered.")
 
@@ -81,7 +85,7 @@ def render_analysis(analysis: dict) -> None:
             for case in analysis["test_cases"]
         ]
     )
-    st.dataframe(cases_df, use_container_width=True)
+    render_table(cases_df)
 
     st.subheader("Execution Results")
     results_df = pd.DataFrame(
@@ -95,7 +99,7 @@ def render_analysis(analysis: dict) -> None:
             for result in analysis["execution_results"]
         ]
     )
-    st.dataframe(results_df, use_container_width=True)
+    render_table(results_df)
 
     st.subheader("Findings")
     if analysis["findings"]:
@@ -189,7 +193,7 @@ else:
                 for item in history_items
             ]
         )
-        st.dataframe(history_df, use_container_width=True)
+        render_table(history_df)
         selected = st.selectbox(
             "Open Analysis",
             options=list(history_lookup.keys()),

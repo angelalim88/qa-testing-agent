@@ -15,10 +15,13 @@ class DiscoveredPage(BaseModel):
     url: str
     title: str
     page_type: str
+    route_role: str = "content"
     buttons: list[str] = Field(default_factory=list)
     forms: list[str] = Field(default_factory=list)
     inputs: list[str] = Field(default_factory=list)
     links: list[str] = Field(default_factory=list)
+    product_links: list[str] = Field(default_factory=list)
+    component_hints: list[str] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
 
 
@@ -28,6 +31,8 @@ class SiteMap(BaseModel):
     pages: list[DiscoveredPage] = Field(default_factory=list)
     navigation_labels: list[str] = Field(default_factory=list)
     product_pages: list[str] = Field(default_factory=list)
+    commerce_pages: list[str] = Field(default_factory=list)
+    cart_entry_pages: list[str] = Field(default_factory=list)
     forms_detected: list[str] = Field(default_factory=list)
     skipped_targets: list[str] = Field(default_factory=list)
     discovery_notes: list[str] = Field(default_factory=list)
